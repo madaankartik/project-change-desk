@@ -6,5 +6,5 @@ import { ROLE_DEPARTMENT } from '@/lib/policy';
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
-  return NextResponse.json({ alerts: await listAlerts(user.org_id, ROLE_DEPARTMENT[user.role] || undefined) });
+  return NextResponse.json({ alerts: await listAlerts(user.org_id, user.id, ROLE_DEPARTMENT[user.role]) });
 }

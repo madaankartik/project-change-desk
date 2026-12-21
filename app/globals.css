@@ -1,28 +1,28 @@
-* { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #1d1d1f; background: #f6f7f9; font-size: 15px; }
-a { color: #1f4e79; }
-header.top { display: flex; align-items: center; gap: 18px; padding: 12px 24px; color: #fff; }
-header.top .logo { font-weight: 700; letter-spacing: .08em; }
-header.top nav { display: flex; gap: 14px; flex: 1; }
-header.top a { color: #fff; text-decoration: none; opacity: .9; }
-header.top a:hover { opacity: 1; text-decoration: underline; }
-header.top form { margin: 0; }
-header.top .who { font-size: 13px; opacity: .9; }
-main { max-width: 1050px; margin: 24px auto; padding: 0 20px; }
-.card { background: #fff; border: 1px solid #e3e5e8; border-radius: 8px; padding: 16px 18px; margin-bottom: 16px; }
-h1 { font-size: 22px; margin: 0 0 16px; } h2 { font-size: 17px; margin: 0 0 12px; }
-table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #eee; vertical-align: top; font-size: 14px; }
-th { color: #666; font-weight: 600; }
-button, .btn { background: #1f4e79; color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; cursor: pointer; font-size: 14px; }
-button.secondary { background: #6b7280; } button.danger { background: #b42318; } button.ok { background: #18794e; }
-input, select, textarea { font: inherit; padding: 7px 9px; border: 1px solid #cfd3d8; border-radius: 6px; }
-textarea { width: 100%; }
-.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.flash { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
-.flash.error { background: #fde8e8; color: #8a1c1c; } .flash.msg { background: #e6f4ea; color: #1e5631; }
-.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; background: #eef1f5; margin-right: 4px; }
-.badge.warn { background: #fff4ce; color: #7a5b00; } .badge.pending { background: #e8eefc; } .badge.approved { background: #e6f4ea; }
-.badge.rejected { background: #fde8e8; } .badge.failed { background: #fde8e8; } .badge.done { background: #e6f4ea; }
-.muted { color: #6b7280; font-size: 13px; }
-pre { white-space: pre-wrap; background: #f3f4f6; padding: 12px; border-radius: 6px; }
-.evidence { font-size: 13px; color: #374151; }
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+:root { --brand: #1f4e79; }
+
+body { @apply bg-zinc-50 text-zinc-900 antialiased; }
+
+/* small component classes */
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 h-9 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer whitespace-nowrap; }
+@utility btn-primary { @apply btn text-white shadow-sm; background: var(--brand);  &:hover { filter: brightness(1.1); } }
+@utility btn-secondary { @apply btn bg-white text-zinc-800 border border-zinc-200 shadow-sm hover:bg-zinc-50; }
+@utility btn-ghost { @apply btn text-zinc-600 hover:bg-zinc-100; }
+@utility btn-success { @apply btn bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm; }
+@utility btn-danger { @apply btn bg-white text-red-600 border border-red-200 hover:bg-red-50; }
+@utility card { @apply bg-white rounded-xl border border-zinc-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)]; }
+@utility input { @apply w-full h-10 rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none transition focus:border-zinc-400 focus:ring-4 focus:ring-zinc-900/5; }
+@utility label { @apply block text-sm font-medium text-zinc-700 mb-1.5; }
+@utility text-brand { color: var(--brand); }
+@utility bg-brand { background: var(--brand); }
+@utility bg-brand-soft { background: color-mix(in srgb, var(--brand) 9%, white); }
+@utility border-brand { border-color: var(--brand); }
+
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.animate-toast { animation: toast-in .2s ease-out; }

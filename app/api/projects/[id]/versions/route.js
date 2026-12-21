@@ -7,7 +7,7 @@ import { reply } from '@/lib/http';
 // POST /api/projects/:id/versions (multipart, field "file") — designers only.
 export async function POST(req, { params }) {
   const { id } = await params;
-  const back = `/projects/${id}`;
+  const back = `/projects/${id}?tab=versions`;
   const user = await getCurrentUser();
   if (!user) return reply(req, { status: 401, error: 'Not logged in', redirectTo: '/login' });
   const project = await getProject(user.org_id, id);

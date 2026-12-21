@@ -8,7 +8,7 @@ Two client organisations (**Alpha** and **Beta**) run on the same codebase; each
 
 | Layer | Choice |
 |---|---|
-| Frontend + API | Next.js 15 (App Router, server components, route handlers), plain JavaScript |
+| Frontend + API | Next.js 15 (App Router, server components, route handlers), plain JavaScript, Tailwind CSS v4, lucide icons |
 | Database | PostgreSQL (Neon in the cloud, any Postgres locally) via `pg`, plain SQL migrations |
 | Auth | Email + password (bcrypt), HMAC-signed httpOnly session cookie |
 | AI | Any OpenAI-compatible Chat Completions API (OpenAI, Gemini, Groq, OpenRouter…), JSON output |
@@ -46,14 +46,16 @@ changes       (id, org_id, project_id, comparison_id, field, old_value, new_valu
                departments[], suggested_action, uncertain, uncertainty_note, status, is_current)
 change_decisions (id, org_id, change_id, reviewer_id, decision, comment, created_at)   history, insert-only
 alerts        (id, org_id, change_id, department, message, created_at)
+alert_reads   (alert_id, user_id, read_at)                       per-user read state (migration 002)
 ```
 
 ### Workflow
 
 1. **Designer** uploads `.txt` / text `.pdf` → new `document_versions` row with the next version number (old versions are never overwritten).
-2. Designer runs **Compare with AI** on two versions → a `comparisons` row is created, then the LLM is called.
+2. Designer runs **Compare with AI** on two versions → a `comparisons` row is created (`pending`) and the API answers immediately (202). The LLM call runs in the background (Next.js `after()`), and the page polls `GET /api/comparisons/:id` to show *Analysing → Done/Failed* live.
+   - Each AI call has a per-attempt timeout; busy/rate-limited/timeout errors (429/5xx) are retried, then `AI_FALLBACK_MODEL` is tried, all inside a total time budget.
    - Success: each change is validated and saved as `changes.status = 'pending'`.
-   - Failure (timeout, bad JSON, API error): the comparison is kept with `status = 'failed'` and the error; **Retry** re-runs it.
+   - Failure: the comparison is kept with `status = 'failed'` and the error; **Retry** re-runs it. A run stuck in `running` (e.g. function killed) can be retried after 2 minutes.
 3. **Reviewer** opens *Pending review*, approves or rejects with a comment. Each decision is inserted into `change_decisions`.
 4. On approval the change becomes `is_current` for that field, and one `alerts` row per affected department is created.
 5. **Marketing** sees the approved-change feed and alerts for `marketing`.
@@ -66,6 +68,10 @@ alerts        (id, org_id, change_id, department, message, created_at)
 - **AI hallucinations**: the prompt asks for exact quotes as evidence. `parseChanges` checks that each quote really appears in the old/new text; if not (or the department is unknown), the change is marked **uncertain** with a note, shown with a ⚠ badge, and it still needs human approval.
 - **Keys**: only in environment variables (`.env` locally, Vercel env settings in the cloud). Never sent to the browser; `.env` is git-ignored.
 - **Cost control**: documents are truncated to 20k chars, `temperature 0`, and each org has `limits.maxAiRunsPerDay` (HTTP 429 when exceeded).
+
+## Screens
+
+Login (split layout, demo shortcuts when `DEMO_MODE=true`) · Dashboard (KPIs, pending changes, activity timeline) · Projects (cards) · Project page with tabs: Overview (current approved values), Versions (drag-and-drop upload, history), AI comparisons (run + live status + retry), All changes · Side-by-side comparison with highlighted evidence · Review queue (status/project filters, approve/reject dialog with comment) · Change feed · Alerts (department-scoped, read/unread) · Audit log. Each organisation's colour and logo text come from its config.
 
 ## Setup (local)
 
@@ -89,7 +95,11 @@ npm run dev                 # http://localhost:3000
 | `AI_BASE_URL` | e.g. `https://api.openai.com/v1`, `https://generativelanguage.googleapis.com/v1beta/openai`, `https://api.groq.com/openai/v1` |
 | `AI_API_KEY` | API key for that provider |
 | `AI_MODEL` | e.g. `gpt-4o-mini`, `gemini-2.0-flash`, `llama-3.3-70b-versatile` |
-| `AI_TIMEOUT_MS` | AI request timeout (default 25000) |
+| `AI_FALLBACK_MODEL` | Optional second model used when the main one is busy or failing |
+| `AI_TIMEOUT_MS` | Per-attempt AI timeout (default 25000) |
+| `AI_TOTAL_BUDGET_MS` | Total time for all attempts (default 50000, below the 60 s function limit) |
+| `AI_REASONING_EFFORT` | Optional, e.g. `low`, only for reasoning models that support it |
+| `DEMO_MODE` | `true` shows demo-account shortcuts on the login page (demo only) |
 | `SEED_PASSWORD` | Password given to seeded demo users (seed script only) |
 
 ### Demo accounts (password = your `SEED_PASSWORD`, shared separately)
@@ -121,6 +131,7 @@ npm test
 
 - `tests/access-control.test.js`: org isolation, designer-only upload, reviewer-only approval, cross-org denial (404), non-reviewer denial (403), double-approval (409), org-specific comment rule.
 - `tests/ai-parsing.test.js`: JSON extraction, rejecting malformed output, flagging invented changes as uncertain, and the Cedar Heights sample producing exactly 3 changes.
+- `tests/ai-retry.test.js`: a busy (503) provider is retried and then the fallback model is used; a bad key (401) is not retried.
 
 Quick manual API checks (after logging in with `curl -c jar`):
 
@@ -146,11 +157,9 @@ curl -b marketing.jar -H 'content-type: application/json' \
 
 ## Known limitations
 
-- The comparison runs synchronously in the request (fine for small briefs; a queue/background job would be better for large documents).
+- Background AI work uses Next.js `after()` within the same function (60 s budget); a real queue (e.g. SQS / Inngest) would be better for very large documents.
 - No password reset, user management UI or audit log viewer beyond decision history.
-- Alerts have no read/unread state.
 - Scanned PDFs (images) are not supported; only text-based PDFs.
-- Basic UI, no client-side interactivity.
 
 ## Time spent and AI assistance
 

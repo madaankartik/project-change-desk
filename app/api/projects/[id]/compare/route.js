@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getProject, createComparison, runComparison, aiRunsToday } from '@/lib/repo';
 import { canRunComparison } from '@/lib/policy';
@@ -6,9 +7,10 @@ import { isFormRequest, reply } from '@/lib/http';
 export const maxDuration = 60;
 
 // POST /api/projects/:id/compare  { from_version_id, to_version_id } — designers only.
+// Responds immediately (202) and runs the AI in the background; poll GET /api/comparisons/:id.
 export async function POST(req, { params }) {
   const { id } = await params;
-  const back = `/projects/${id}`;
+  const back = `/projects/${id}?tab=comparisons`;
   const user = await getCurrentUser();
   if (!user) return reply(req, { status: 401, error: 'Not logged in', redirectTo: '/login' });
   const project = await getProject(user.org_id, id);
@@ -27,9 +29,6 @@ export async function POST(req, { params }) {
   const comp = await createComparison({ orgId: user.org_id, projectId: project.id, userId: user.id, fromId, toId });
   if (!comp) return reply(req, { status: 400, error: 'Versions not found in this project', redirectTo: back });
 
-  const result = await runComparison(user.org_id, comp.id);
-  if (!result.ok) {
-    return reply(req, { status: 502, error: `AI comparison failed: ${result.error}. It is saved — press Retry.`, redirectTo: back });
-  }
-  return reply(req, { status: 201, data: { comparison_id: comp.id, changes: result.count, message: `AI found ${result.count} change(s); they are pending review` }, redirectTo: back });
+  after(() => runComparison(user.org_id, comp.id));
+  return reply(req, { status: 202, data: { comparison_id: comp.id, status: 'pending', message: 'AI comparison started' }, redirectTo: back });
 }
