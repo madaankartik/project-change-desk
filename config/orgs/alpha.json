@@ -1,0 +1,13 @@
+{
+  "slug": "alpha",
+  "name": "Alpha Developers",
+  "branding": { "primaryColor": "#1f4e79", "logoText": "ALPHA" },
+  "approval": { "approverRoles": ["reviewer"], "requireCommentOnReject": true },
+  "limits": { "maxAiRunsPerDay": 50 },
+  "projects": ["Project A - Cedar Heights"],
+  "users": [
+    { "email": "designer@alpha.test",  "name": "Alpha Designer",  "role": "designer" },
+    { "email": "reviewer@alpha.test",  "name": "Alpha Reviewer",  "role": "reviewer" },
+    { "email": "marketing@alpha.test", "name": "Alpha Marketing", "role": "marketing" }
+  ]
+}

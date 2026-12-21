@@ -1,0 +1,11 @@
+{
+  "slug": "beta",
+  "name": "Beta Estates",
+  "branding": { "primaryColor": "#7a2e2e", "logoText": "BETA" },
+  "approval": { "approverRoles": ["reviewer"], "requireCommentOnReject": false },
+  "limits": { "maxAiRunsPerDay": 20 },
+  "projects": ["Project B - Maple Court"],
+  "users": [
+    { "email": "reviewer@beta.test", "name": "Beta Reviewer", "role": "reviewer" }
+  ]
+}

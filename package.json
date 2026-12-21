@@ -1,0 +1,23 @@
+{
+  "name": "project-change-desk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "db:migrate": "node scripts/migrate.js",
+    "db:seed": "node scripts/seed.js",
+    "onboard": "node scripts/onboard.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "next": "15.5.31",
+    "pg": "^8.13.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "unpdf": "^1.0.0"
+  }
+}
